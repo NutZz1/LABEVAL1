@@ -1,4 +1,4 @@
-import { useState } from "react";
+import React from "react";
 import styled from "styled-components";
 
 const Container = styled.div`
@@ -20,12 +20,12 @@ const Card = styled.div`
   border: 1px solid rgba(0,0,0,0.1);
   width: 90%;
   max-width: 500px;
-  text-align: center;
 `;
 
 const Title = styled.h2`
   color: ${props => props.theme.textColor};
   margin-bottom: 20px;
+  text-align: center;
 `;
 
 const InputGroup = styled.div`
@@ -39,13 +39,22 @@ const Input = styled.input`
   padding: 12px;
   border-radius: 10px;
   border: 2px solid ${props => props.theme.subTextColor};
-  background: rgba(255,255,255,0.8);
   font-size: 16px;
-  outline: none;
+`;
 
-  &:focus {
-    border-color: ${props => props.theme.colors.work};
-  }
+const Select = styled.select`
+  padding: 12px;
+  border-radius: 10px;
+  border: 2px solid ${props => props.theme.subTextColor};
+  font-size: 16px;
+`;
+
+const TextArea = styled.textarea`
+  padding: 12px;
+  border-radius: 10px;
+  border: 2px solid ${props => props.theme.subTextColor};
+  font-size: 16px;
+  resize: none;
 `;
 
 const Row = styled.div`
@@ -58,12 +67,12 @@ const TimeInput = styled(Input)`
   text-align: center;
 `;
 
-const AddButton = styled.button`
+const Button = styled.button`
   background: ${props => props.theme.colors.work};
   color: white;
   border: none;
-  border-radius: 10px;
   padding: 12px;
+  border-radius: 10px;
   font-weight: bold;
   cursor: pointer;
 
@@ -72,13 +81,22 @@ const AddButton = styled.button`
   }
 `;
 
+const StartButton = styled.button`
+  background: ${props => props.theme.colors.break};
+  color: white;
+  border: none;
+  padding: 15px;
+  border-radius: 50px;
+  font-size: 18px;
+  font-weight: bold;
+  cursor: pointer;
+  width: 100%;
+`;
+
 const TaskList = styled.ul`
   list-style: none;
   padding: 0;
   margin: 20px 0;
-  max-height: 200px;
-  overflow-y: auto;
-  text-align: left;
 `;
 
 const TaskItem = styled.li`
@@ -88,128 +106,153 @@ const TaskItem = styled.li`
   border-radius: 10px;
   display: flex;
   justify-content: space-between;
-  color: ${props => props.theme.textColor};
-  font-size: 14px;
-`;
-
-const StartButton = styled.button`
-  background: ${props => props.theme.colors.break};
-  color: white;
-  border: none;
-  padding: 15px 40px;
-  border-radius: 50px;
-  font-size: 18px;
-  font-weight: bold;
-  cursor: pointer;
-  width: 100%;
-  box-shadow: 0 5px 15px rgba(0,0,0,0.1);
-
-  &:disabled {
-    background: #cbd5e1;
-    cursor: not-allowed;
-  }
-
-  &:hover:not(:disabled) {
-    transform: translateY(-2px);
-  }
 `;
 
 const BackButton = styled.button`
-  margin-top: 20px;
+  margin-top: 15px;
   background: none;
   border: none;
   color: ${props => props.theme.subTextColor};
   cursor: pointer;
   text-decoration: underline;
+  width: 100%;
 `;
 
-export default function TaskSetup({ onStart, onBack }) {
-  const [mainTask, setMainTask] = useState("");
-  const [subTasks, setSubTasks] = useState([]);
+class TaskSetupClass extends React.Component {
+  constructor(props) {
+    super(props);
+    this.state = {
+      mainTask: "",
+      difficulty: "",
+      notes: "",
+      subName: "",
+      subTime: "",
+      subTasks: []
+    };
+  }
 
-  const [subName, setSubName] = useState("");
-  const [subTime, setSubTime] = useState("");
-
-  const addSubTask = () => {
-    const time = parseInt(subTime);
-    if (!subName || isNaN(time) || time <= 0) return;
-
-    setSubTasks(prev => [
-      ...prev,
-      {
-        id: Date.now(),
-        name: subName,
-        time,
-        completed: false
-      }
-    ]);
-
-    setSubName("");
-    setSubTime("");
+  handleChange = (e) => {
+    this.setState({ [e.target.name]: e.target.value });
   };
 
-  const handleStart = () => {
-    onStart({
+  addSubTask = () => {
+    const { subName, subTime, subTasks } = this.state;
+    const time = parseInt(subTime);
+
+    if (!subName || isNaN(time) || time <= 0) return;
+
+    this.setState({
+      subTasks: [
+        ...subTasks,
+        {
+          id: Date.now(),
+          name: subName,
+          time,
+            completed: false
+          }
+        ],
+      subName: "",
+      subTime: ""
+    });
+  };
+
+  handleSubmit = (e) => {
+    e.preventDefault();
+    const { mainTask, difficulty, subTasks, notes } = this.state;
+
+    if (!mainTask || !difficulty || subTasks.length === 0) return;
+
+    this.props.onStart({
       mainTask,
+      difficulty,
+      notes,
       subTasks
     });
   };
-  //Input tasks
-  return (
-    <Container>
-      <Card>
-        <Title>Plan your Focus 📝</Title>
 
-        <InputGroup>
-          <Input
-            placeholder="What is the main goal?"
-            value={mainTask}
-            onChange={(e) => setMainTask(e.target.value)}
-          />
+  render() {
+    const { onBack } = this.props;
+    const { mainTask, difficulty, notes, subName, subTime, subTasks } = this.state;
 
-          <Row>
-            <Input
-              style={{ flex: 2 }}
-              placeholder="Subtask name"
-              value={subName}
-              onChange={(e) => setSubName(e.target.value)}
-            />
+    return (
+      <Container>
+        <Card>
+          <form onSubmit={this.handleSubmit}>
+            <Title>Plan your Focus 📝</Title>
 
-            <TimeInput
-              type="number"
-              placeholder="Min"
-              min="0"
-              step="1"
-              value={subTime}
-              onChange={(e) => {
-                const value = Math.max(0, Number(e.target.value));
-                setSubTime(value === 0 ? "" : value);
-              }}
-            />
-          </Row>
-          <AddButton onClick={addSubTask}>
-            + Add Subtask
-          </AddButton>
-        </InputGroup>
-        <TaskList>
-          {subTasks.map((task, index) => (
-            <TaskItem key={task.id}>
-              <span>{index + 1}. {task.name}</span>
-              <strong>{task.time} min</strong>
-            </TaskItem>
-          ))}
-        </TaskList>
+            <InputGroup>
+              <Input
+                name="mainTask"
+                placeholder="Main focus goal"
+                value={mainTask}
+                onChange={this.handleChange}
+                required
+              />
 
-        <StartButton
-          disabled={subTasks.length === 0}
-          onClick={handleStart}
-        >
-          Start Focus Session
-        </StartButton>
-        <BackButton onClick={onBack}>
-          Go Back
-        </BackButton>
-      </Card>
-    </Container>
-  );
+              <Select
+                name="difficulty"
+                value={difficulty}
+                onChange={this.handleChange}
+                required
+              >
+                <option value="">Select difficulty</option>
+                <option value="easy">Easy</option>
+                <option value="medium">Medium</option>
+                <option value="hard">Hard</option>
+              </Select>
+
+              <Row>
+                <Input
+                  name="subName"
+                  placeholder="Subtask name"
+                  value={subName}
+                  onChange={this.handleChange}
+                />
+
+                <TimeInput
+                  name="subTime"
+                  type="number"
+                  placeholder="Min"
+                  min="1"
+                  value={subTime}
+                  onChange={this.handleChange}
+                />
+              </Row>
+
+              <Button type="button" onClick={this.addSubTask}>
+                + Add Subtask
+              </Button>
+
+              <TextArea
+                name="notes"
+                rows="3"
+                placeholder="Notes for this session (optional)"
+                value={notes}
+                onChange={this.handleChange}
+              />
+            </InputGroup>
+
+            <TaskList>
+              {subTasks.map((task, index) => (
+                <TaskItem key={task.id}>
+                  <span>{index + 1}. {task.name}</span>
+                  <strong>{task.time} min</strong>
+                </TaskItem>
+              ))}
+            </TaskList>
+
+            <StartButton type="submit">
+              Start Focus Session
+            </StartButton>
+
+            <BackButton type="button" onClick={onBack}>
+              Go Back
+            </BackButton>
+          </form>
+        </Card>
+      </Container>
+    );
+  }
 }
+
+export default TaskSetupClass;
